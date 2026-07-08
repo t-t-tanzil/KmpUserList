@@ -1,0 +1,25 @@
+package com.potential.kmpuserlist.android
+
+import android.app.Application
+import com.potential.kmpuserlist.core.di.androidPlatformModule
+import com.potential.kmpuserlist.core.di.sharedModules
+import com.potential.kmpuserlist.core.worker.SyncScheduler
+import org.koin.android.ext.android.get
+import org.koin.android.ext.koin.androidContext
+import org.koin.android.ext.koin.androidLogger
+import org.koin.core.context.startKoin
+
+class UserListApplication : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+
+        startKoin {
+            androidLogger()
+            androidContext(this@UserListApplication)
+            modules(sharedModules() + androidPlatformModule() + androidAppModule)
+        }
+
+        get<SyncScheduler>().schedulePeriodic()
+    }
+}

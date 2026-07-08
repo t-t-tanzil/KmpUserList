@@ -1,0 +1,7 @@
+# Project exclude paths
+/.gradle/
+/androidApp/build/
+/desktopApp/build/
+/shared/build/
+/shared/build/classes/kotlin/desktop/main/
+/shared/build/classes/kotlin/iosSimulatorArm64/main/klib/

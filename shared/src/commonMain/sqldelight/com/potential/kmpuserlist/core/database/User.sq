@@ -1,0 +1,26 @@
+CREATE TABLE UserEntry (
+    localId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    remoteId INTEGER,
+    name TEXT NOT NULL,
+    age INTEGER NOT NULL,
+    isSynced INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0
+);
+
+selectAll:
+SELECT * FROM UserEntry ORDER BY localId DESC;
+
+selectPending:
+SELECT * FROM UserEntry WHERE isSynced = 0;
+
+insertUser:
+INSERT INTO UserEntry(remoteId, name, age, isSynced)
+VALUES (?, ?, ?, ?);
+
+markSynced:
+UPDATE UserEntry SET isSynced = 1, remoteId = ? WHERE localId = ?;
+
+deleteUser:
+DELETE FROM UserEntry WHERE localId = ?;
+
+lastInsertRowId:
+SELECT last_insert_rowid();
