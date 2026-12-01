@@ -8,6 +8,7 @@ import com.potential.kmpuserlist.core.util.right
 import com.potential.kmpuserlist.features.user_list.data.model.UserDto
 import com.potential.kmpuserlist.features.user_list.data.source.UserLocalSource
 import com.potential.kmpuserlist.features.user_list.data.source.UserRemoteSource
+import com.potential.kmpuserlist.features.user_list.domain.entity.SyncResult
 import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
 import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
@@ -58,24 +59,28 @@ class UserRepositoryImpl(
         }
     }
 
-    override suspend fun syncPendingUsers(): Either<Failure, Unit> {
-        if (!networkInfo.isConnected()) return Unit.right()
+    override suspend fun syncPendingUsers(): Either<Failure, SyncResult> {
         return try {
-            local.selectPending().forEach { row ->
-                trySyncOne(row.localId, row.name, row.age.toInt())
+            val pending = local.selectPending()
+            val synced = if (networkInfo.isConnected()) {
+                pending.count { row -> trySyncOne(row.localId, row.name, row.age.toInt()) }
+            } else {
+                0 // offline: make no network calls, everything stays pending
             }
-            Unit.right()
+            SyncResult(synced = synced, stillPending = pending.size - synced).right()
         } catch (e: Exception) {
-            Failure.ServerFailure(e.message ?: "Sync failed").left()
+            Failure.CacheFailure(e.message ?: "Failed to read pending users").left()
         }
     }
 
-    private suspend fun trySyncOne(localId: Long, name: String, age: Int) {
-        try {
+    /** Returns false if the row could not be sent. It then stays pending. */
+    private suspend fun trySyncOne(localId: Long, name: String, age: Int): Boolean {
+        return try {
             val created = remote.createUser(UserDto(name = name, age = age))
             local.markSynced(localId, created.id)
+            true
         } catch (e: Exception) {
-            // Stays pending; the connectivity listener and periodic worker will retry.
+            false
         }
     }
 }

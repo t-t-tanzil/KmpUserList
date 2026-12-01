@@ -7,6 +7,7 @@ import com.potential.kmpuserlist.features.user_list.domain.usecase.SyncUsersUseC
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
+/** Asks WorkManager to retry (with backoff) while any row is still waiting to be sent. */
 class SyncWorker(
     context: Context,
     params: WorkerParameters
@@ -17,6 +18,6 @@ class SyncWorker(
     override suspend fun doWork(): Result =
         syncUsersUseCase(Unit).fold(
             ifLeft = { Result.retry() },
-            ifRight = { Result.success() }
+            ifRight = { if (it.stillPending > 0) Result.retry() else Result.success() }
         )
 }
