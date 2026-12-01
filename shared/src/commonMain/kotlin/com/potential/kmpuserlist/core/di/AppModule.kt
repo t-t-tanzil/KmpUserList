@@ -18,6 +18,9 @@ import com.potential.kmpuserlist.features.user_list.domain.usecase.SyncUsersUseC
 import com.potential.kmpuserlist.features.user_list.presentation.UserListViewModel
 import org.koin.dsl.module
 
+/** A mock API. Environment configuration lives here, where the app is wired together. */
+private const val BASE_URL = "https://jsonplaceholder.typicode.com"
+
 val coreModule = module {
     single { createHttpClient(platformHttpClientEngine()) }
     single<SqlDriver> { get<DatabaseDriverFactory>().createDriver() }
@@ -26,7 +29,7 @@ val coreModule = module {
 
 val dataModule = module {
     single<UserLocalSource> { SqlDelightUserLocalSource(get()) }
-    single<UserRemoteSource> { KtorUserRemoteSource(get()) }
+    single<UserRemoteSource> { KtorUserRemoteSource(get(), BASE_URL) }
     single<UserRepository> { UserRepositoryImpl(get(), get(), get()) }
 }
 

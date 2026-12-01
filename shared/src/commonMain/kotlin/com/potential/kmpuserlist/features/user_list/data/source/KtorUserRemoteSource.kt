@@ -8,9 +8,12 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 
-class KtorUserRemoteSource(private val client: HttpClient) : UserRemoteSource {
+class KtorUserRemoteSource(
+    private val client: HttpClient,
+    private val baseUrl: String
+) : UserRemoteSource {
     override suspend fun createUser(dto: UserDto): UserDto =
-        client.post("https://jsonplaceholder.typicode.com/users") {
+        client.post("$baseUrl/users") {
             contentType(ContentType.Application.Json)
             setBody(dto)
         }.body()
