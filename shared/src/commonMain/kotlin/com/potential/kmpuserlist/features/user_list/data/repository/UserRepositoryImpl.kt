@@ -5,6 +5,7 @@ import com.potential.kmpuserlist.core.network.NetworkInfo
 import com.potential.kmpuserlist.core.util.Either
 import com.potential.kmpuserlist.core.util.left
 import com.potential.kmpuserlist.core.util.right
+import com.potential.kmpuserlist.features.user_list.data.mapper.toDomain
 import com.potential.kmpuserlist.features.user_list.data.model.UserDto
 import com.potential.kmpuserlist.features.user_list.data.source.UserLocalSource
 import com.potential.kmpuserlist.features.user_list.data.source.UserRemoteSource
@@ -27,17 +28,7 @@ class UserRepositoryImpl(
 ) : UserRepository {
 
     override fun observeUsers(): Flow<List<UserEntity>> =
-        local.observeAll().map { rows ->
-            rows.map { row ->
-                UserEntity(
-                    localId = row.localId,
-                    remoteId = row.remoteId,
-                    name = row.name,
-                    age = row.age.toInt(),
-                    isSynced = row.isSynced
-                )
-            }
-        }
+        local.observeAll().map { rows -> rows.map { it.toDomain() } }
 
     override suspend fun addUser(name: String, age: Int): Either<Failure, Unit> {
         return try {
