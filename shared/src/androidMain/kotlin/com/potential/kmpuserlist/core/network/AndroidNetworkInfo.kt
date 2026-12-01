@@ -23,17 +23,20 @@ class AndroidNetworkInfo(private val context: Context) : NetworkInfo {
     }
 
     override fun observe(): Flow<Boolean> = callbackFlow {
+        // The networks that have internet, tracked from the callbacks themselves. Asking
+        // for activeNetwork inside onLost can still return the network being lost, so with
+        // Wi-Fi and mobile data both on, going offline would never be noticed.
+        // All callbacks arrive on one system thread, so a plain set is enough.
+        val withInternet = mutableSetOf<Network>()
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                trySend(isConnected())
+                withInternet += network
+                trySend(true)
             }
 
             override fun onLost(network: Network) {
-                trySend(isConnected())
-            }
-
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                trySend(isConnected())
+                withInternet -= network
+                trySend(withInternet.isNotEmpty())
             }
         }
         val request = NetworkRequest.Builder()
