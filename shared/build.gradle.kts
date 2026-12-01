@@ -97,3 +97,10 @@ sqldelight {
         }
     }
 }
+
+// Print each test name, so a test run shows what was checked.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
+}
