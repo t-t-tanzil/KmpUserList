@@ -105,6 +105,8 @@ fun App() {
             if (showAddDialog) {
                 AddUserDialog(
                     onDismiss = { showAddDialog = false },
+                    // The dialog closes at once. If a rule fails, the message arrives through
+                    // state.errorMessage and shows in the snackbar.
                     onConfirm = { name, age ->
                         viewModel.onAddUser(name, age)
                         showAddDialog = false

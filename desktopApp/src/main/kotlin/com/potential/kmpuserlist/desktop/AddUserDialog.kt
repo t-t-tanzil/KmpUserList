@@ -33,9 +33,7 @@ fun AddUserDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { input ->
-                        if (input.all { it.isLetter() || it.isWhitespace() }) name = input
-                    },
+                    onValueChange = { name = it },
                     label = { Text("Name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -58,12 +56,9 @@ fun AddUserDialog(
         },
         confirmButton = {
             TextButton(onClick = {
+                // Input parsing is UI; business rules live in AddUserUseCase
                 val ageValue = age.toIntOrNull()
-                when {
-                    name.isBlank() -> error = "Name is required"
-                    ageValue == null -> error = "Age is required"
-                    else -> onConfirm(name.trim(), ageValue)
-                }
+                if (ageValue == null) error = "Age is required" else onConfirm(name, ageValue)
             }) { Text("Add") }
         },
         dismissButton = {
