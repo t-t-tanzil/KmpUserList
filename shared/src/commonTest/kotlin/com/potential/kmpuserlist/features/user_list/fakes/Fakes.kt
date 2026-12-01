@@ -62,13 +62,14 @@ class FakeUserLocalSource : UserLocalSource {
 class FakeUserRemoteSource : UserRemoteSource {
     /** How many of the next calls should throw. */
     var failuresLeft = 0
+    var error: Throwable = RuntimeException("server unavailable")
     val received = mutableListOf<UserDto>()
 
     override suspend fun createUser(dto: UserDto): UserDto {
         received += dto
         if (failuresLeft > 0) {
             failuresLeft--
-            throw RuntimeException("server unavailable")
+            throw error
         }
         return dto.copy(id = 100L + received.size)
     }

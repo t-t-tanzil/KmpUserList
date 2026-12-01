@@ -8,8 +8,10 @@ import com.potential.kmpuserlist.features.user_list.fakes.FakeNetworkInfo
 import com.potential.kmpuserlist.features.user_list.fakes.FakeUserLocalSource
 import com.potential.kmpuserlist.features.user_list.fakes.FakeUserRemoteSource
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -47,6 +49,14 @@ class UserRepositoryImplTest {
         assertEquals(saved, repository.addUser("Alice", 30))
 
         assertFalse(local.rows.single().isSynced)
+    }
+
+    @Test
+    fun `cancellation is passed on and not treated as a failed request`() = runTest {
+        remote.failuresLeft = 1
+        remote.error = CancellationException("screen closed")
+
+        assertFailsWith<CancellationException> { repository.addUser("Alice", 30) }
     }
 
     @Test

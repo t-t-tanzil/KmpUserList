@@ -13,6 +13,7 @@ import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
 import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Offline-first: every write lands in SQLDelight first. A sync is only ever a
@@ -46,6 +47,7 @@ class UserRepositoryImpl(
             }
             Unit.right()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e // cancelled, not failed
             Failure.CacheFailure(e.message ?: "Failed to save user locally").left()
         }
     }
@@ -55,6 +57,7 @@ class UserRepositoryImpl(
             local.delete(localId)
             Unit.right()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e // cancelled, not failed
             Failure.CacheFailure(e.message ?: "Failed to delete user").left()
         }
     }
@@ -69,6 +72,7 @@ class UserRepositoryImpl(
             }
             SyncResult(synced = synced, stillPending = pending.size - synced).right()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e // cancelled, not failed
             Failure.CacheFailure(e.message ?: "Failed to read pending users").left()
         }
     }
@@ -80,6 +84,7 @@ class UserRepositoryImpl(
             local.markSynced(localId, created.id)
             true
         } catch (e: Exception) {
+            if (e is CancellationException) throw e // cancelled, not failed
             false
         }
     }
