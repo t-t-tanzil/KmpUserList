@@ -12,6 +12,9 @@ import kotlinx.serialization.json.Json
 expect fun platformHttpClientEngine(): HttpClientEngine
 
 fun createHttpClient(engine: HttpClientEngine): HttpClient = HttpClient(engine) {
+    // Without this a 4xx/5xx reply does not throw, and a row the server rejected could be
+    // marked as synced.
+    expectSuccess = true
     install(ContentNegotiation) {
         json(Json {
             ignoreUnknownKeys = true
