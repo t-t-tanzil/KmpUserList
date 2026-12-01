@@ -6,6 +6,8 @@ import com.potential.kmpuserlist.core.database.DatabaseDriverFactory
 import com.potential.kmpuserlist.core.network.createHttpClient
 import com.potential.kmpuserlist.core.network.platformHttpClientEngine
 import com.potential.kmpuserlist.features.user_list.data.repository.UserRepositoryImpl
+import com.potential.kmpuserlist.features.user_list.data.source.KtorUserRemoteSource
+import com.potential.kmpuserlist.features.user_list.data.source.SqlDelightUserLocalSource
 import com.potential.kmpuserlist.features.user_list.data.source.UserLocalSource
 import com.potential.kmpuserlist.features.user_list.data.source.UserRemoteSource
 import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
@@ -23,8 +25,8 @@ val coreModule = module {
 }
 
 val dataModule = module {
-    single { UserLocalSource(get()) }
-    single { UserRemoteSource(get()) }
+    single<UserLocalSource> { SqlDelightUserLocalSource(get()) }
+    single<UserRemoteSource> { KtorUserRemoteSource(get()) }
     single<UserRepository> { UserRepositoryImpl(get(), get(), get()) }
 }
 

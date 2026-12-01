@@ -1,6 +1,5 @@
 package com.potential.kmpuserlist.core.network
 
-import com.potential.kmpuserlist.core.platform.PlatformContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,9 +12,9 @@ import java.net.Socket
  * Plain JVM has no OS-level connectivity callback, so this polls a lightweight
  * TCP connect instead of registering a system listener.
  */
-actual class NetworkInfo actual constructor(context: PlatformContext) {
+class DesktopNetworkInfo : NetworkInfo {
 
-    actual fun isConnected(): Boolean = try {
+    override fun isConnected(): Boolean = try {
         Socket().use { socket ->
             socket.connect(InetSocketAddress("8.8.8.8", 53), 1500)
             true
@@ -24,7 +23,7 @@ actual class NetworkInfo actual constructor(context: PlatformContext) {
         false
     }
 
-    actual fun observe(): Flow<Boolean> = flow {
+    override fun observe(): Flow<Boolean> = flow {
         while (true) {
             emit(isConnected())
             delay(3_000)

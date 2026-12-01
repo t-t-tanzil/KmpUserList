@@ -1,12 +1,17 @@
 package com.potential.kmpuserlist.core.network
 
-import com.potential.kmpuserlist.core.platform.PlatformContext
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Real-time connectivity monitoring, mirroring connectivity_plus in the Flutter version.
+ * Connectivity, one implementation per platform.
+ *
+ * An interface rather than `expect class` because tests need to fake it: an expect class
+ * cannot be substituted. DatabaseDriverFactory and SyncScheduler stay `expect` because
+ * no test needs to replace them.
  */
-expect class NetworkInfo(context: PlatformContext) {
+interface NetworkInfo {
     fun isConnected(): Boolean
+
+    /** Emits the current state, then every change. */
     fun observe(): Flow<Boolean>
 }

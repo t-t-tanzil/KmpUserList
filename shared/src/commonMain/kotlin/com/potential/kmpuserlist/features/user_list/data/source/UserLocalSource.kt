@@ -1,31 +1,20 @@
 package com.potential.kmpuserlist.features.user_list.data.source
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
-import com.potential.kmpuserlist.core.database.AppDatabase
 import com.potential.kmpuserlist.core.database.UserEntry
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 
-class UserLocalSource(database: AppDatabase) {
-    private val queries = database.userQueries
+/**
+ * What the repository needs from local storage. It is an interface so tests can pass
+ * an in-memory fake instead of a real database.
+ *
+ * It returns the SQLDelight row type on purpose: this contract lives in the data layer.
+ */
+interface UserLocalSource {
+    fun observeAll(): Flow<List<UserEntry>>
+    fun selectPending(): List<UserEntry>
 
-    fun observeAll(): Flow<List<UserEntry>> =
-        queries.selectAll().asFlow().mapToList(Dispatchers.Default)
-
-    fun selectPending(): List<UserEntry> =
-        queries.selectPending().executeAsList()
-
-    fun insert(name: String, age: Int): Long {
-        queries.insertUser(remoteId = null, name = name, age = age.toLong(), isSynced = false)
-        return queries.lastInsertRowId().executeAsOne()
-    }
-
-    fun markSynced(localId: Long, remoteId: Long?) {
-        queries.markSynced(remoteId, localId)
-    }
-
-    fun delete(localId: Long) {
-        queries.deleteUser(localId)
-    }
+    /** Saves a new, not-yet-synced row and returns its local id. */
+    fun insert(name: String, age: Int): Long
+    fun markSynced(localId: Long, remoteId: Long?)
+    fun delete(localId: Long)
 }
