@@ -40,6 +40,7 @@ val domainModule = module {
     factory { SyncUsersUseCase(get()) }
 }
 
+// single = one shared instance; factory = a new one each time it is asked for.
 val presentationModule = module {
     factory { UserListViewModel(get(), get(), get(), get(), get()) }
 }

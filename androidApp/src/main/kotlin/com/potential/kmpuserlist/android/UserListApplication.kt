@@ -20,6 +20,7 @@ class UserListApplication : Application() {
             modules(sharedModules() + androidPlatformModule() + androidAppModule)
         }
 
+        // Scheduled here, not from a screen, so it does not depend on any UI being opened.
         get<SyncScheduler>().schedulePeriodic()
     }
 }

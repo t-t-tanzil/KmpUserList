@@ -19,9 +19,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Plain multiplatform "ViewModel": kept free of androidx.lifecycle so it stays usable
- * from any target. androidApp wraps it in a real androidx ViewModel; call [onCleared]
- * from wherever owns its lifecycle if you use it standalone.
+ * One view model for every platform. It is a plain class so that `shared` needs no UI
+ * lifecycle library: whoever creates it must call [onCleared]. Android does that from an
+ * androidx ViewModel wrapper, desktop from a DisposableEffect.
+ * (androidx.lifecycle.ViewModel is also multiplatform now; using it is a fair alternative.)
+ *
+ * It reads NetworkInfo directly: online/offline is screen state, not a business rule.
  */
 class UserListViewModel(
     private val getUsers: GetUsersUseCase,
@@ -40,9 +43,10 @@ class UserListViewModel(
             _state.update { it.copy(users = users) }
         }.launchIn(viewModelScope)
 
+        // Also fires once at start, which sends anything left over from last time.
         networkInfo.observe().onEach { online ->
             _state.update { it.copy(isOffline = !online) }
-            if (online) requestSync()
+            if (online) sync()
         }.launchIn(viewModelScope)
     }
 
@@ -64,14 +68,12 @@ class UserListViewModel(
         }
     }
 
-    fun requestSync() {
+    private fun sync() {
         viewModelScope.launch {
-            _state.update { it.copy(isSyncing = true) }
             syncUsers(Unit).fold(
                 ifLeft = { failure -> _state.update { it.copy(errorMessage = failure.message) } },
-                ifRight = { }
+                ifRight = { } // the list updates itself: it observes the database
             )
-            _state.update { it.copy(isSyncing = false) }
         }
     }
 

@@ -9,6 +9,7 @@ actual class DatabaseDriverFactory actual constructor(context: PlatformContext) 
     actual fun createDriver(): SqlDriver {
         val dbFile = File(System.getProperty("user.home"), ".kmpuserlist/user_list.db")
         dbFile.parentFile.mkdirs()
+        // Unlike the Android and iOS drivers, the JDBC driver does not create tables itself.
         val alreadyExists = dbFile.exists()
         val driver: SqlDriver = JdbcSqliteDriver("jdbc:sqlite:${dbFile.absolutePath}")
         if (!alreadyExists) {
