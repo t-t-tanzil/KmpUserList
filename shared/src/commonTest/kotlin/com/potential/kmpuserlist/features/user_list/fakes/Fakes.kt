@@ -11,6 +11,7 @@ import com.potential.kmpuserlist.features.user_list.data.source.UserRemoteSource
 import com.potential.kmpuserlist.features.user_list.domain.entity.SyncResult
 import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
 import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -64,9 +65,12 @@ class FakeUserRemoteSource : UserRemoteSource {
     var failuresLeft = 0
     var error: Throwable = RuntimeException("server unavailable")
     val received = mutableListOf<UserDto>()
+    /** Makes a request take a while, so that calls can overlap. */
+    var responseTimeMillis = 0L
 
     override suspend fun createUser(dto: UserDto): UserDto {
         received += dto
+        delay(responseTimeMillis)
         if (failuresLeft > 0) {
             failuresLeft--
             throw error

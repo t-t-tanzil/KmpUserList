@@ -1,5 +1,6 @@
 package com.potential.kmpuserlist.features.user_list.data.repository
 
+import com.potential.kmpuserlist.core.database.UserEntry
 import com.potential.kmpuserlist.core.error.Failure
 import com.potential.kmpuserlist.core.network.NetworkInfo
 import com.potential.kmpuserlist.core.util.Either
@@ -14,6 +15,8 @@ import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
 import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -27,6 +30,11 @@ class UserRepositoryImpl(
     private val networkInfo: NetworkInfo
 ) : UserRepository {
 
+    // One sender at a time. The reconnect sync, the background worker and an add can
+    // overlap, and without this each of them would POST the same pending row.
+    // Koin creates one repository per app process, so they all share this lock.
+    private val sendLock = Mutex()
+
     override fun observeUsers(): Flow<List<UserEntity>> =
         local.observeAll().map { rows -> rows.map { it.toDomain() } }
 
@@ -34,7 +42,12 @@ class UserRepositoryImpl(
         return try {
             val localId = local.insert(name, age)
             if (networkInfo.isConnected()) {
-                trySyncOne(localId, name, age)
+                sendLock.withLock {
+                    // A sync may have sent this row while we waited for the lock.
+                    local.selectPending()
+                        .firstOrNull { it.localId == localId }
+                        ?.let { trySend(it) }
+                }
             }
             Unit.right()
         } catch (e: Exception) {
@@ -55,13 +68,15 @@ class UserRepositoryImpl(
 
     override suspend fun syncPendingUsers(): Either<Failure, SyncResult> {
         return try {
-            val pending = local.selectPending()
-            val synced = if (networkInfo.isConnected()) {
-                pending.count { row -> trySyncOne(row.localId, row.name, row.age.toInt()) }
-            } else {
-                0 // offline: make no network calls, everything stays pending
+            sendLock.withLock {
+                val pending = local.selectPending()
+                val synced = if (networkInfo.isConnected()) {
+                    pending.count { trySend(it) } // one request per row, in order
+                } else {
+                    0 // offline: make no network calls, everything stays pending
+                }
+                SyncResult(synced = synced, stillPending = pending.size - synced).right()
             }
-            SyncResult(synced = synced, stillPending = pending.size - synced).right()
         } catch (e: Exception) {
             if (e is CancellationException) throw e // cancelled, not failed
             Failure.CacheFailure(e.message ?: "Failed to read pending users").left()
@@ -69,10 +84,10 @@ class UserRepositoryImpl(
     }
 
     /** Returns false if the row could not be sent. It then stays pending. */
-    private suspend fun trySyncOne(localId: Long, name: String, age: Int): Boolean {
+    private suspend fun trySend(row: UserEntry): Boolean {
         return try {
-            val created = remote.createUser(UserDto(name = name, age = age))
-            local.markSynced(localId, created.id)
+            val created = remote.createUser(UserDto(name = row.name, age = row.age.toInt()))
+            local.markSynced(row.localId, created.id)
             true
         } catch (e: Exception) {
             if (e is CancellationException) throw e // cancelled, not failed

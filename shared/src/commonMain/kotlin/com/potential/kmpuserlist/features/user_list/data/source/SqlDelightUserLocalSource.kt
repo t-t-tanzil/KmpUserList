@@ -17,10 +17,12 @@ class SqlDelightUserLocalSource(database: AppDatabase) : UserLocalSource {
     override fun selectPending(): List<UserEntry> =
         queries.selectPending().executeAsList()
 
-    override fun insert(name: String, age: Int): Long {
-        queries.insertUser(remoteId = null, name = name, age = age.toLong(), isSynced = false)
-        return queries.lastInsertRowId().executeAsOne()
-    }
+    // One transaction, so another insert can't slip in before we read the new id.
+    override fun insert(name: String, age: Int): Long =
+        queries.transactionWithResult {
+            queries.insertUser(remoteId = null, name = name, age = age.toLong(), isSynced = false)
+            queries.lastInsertRowId().executeAsOne()
+        }
 
     override fun markSynced(localId: Long, remoteId: Long?) {
         queries.markSynced(remoteId, localId)

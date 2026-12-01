@@ -7,6 +7,8 @@ import com.potential.kmpuserlist.features.user_list.domain.entity.SyncResult
 import com.potential.kmpuserlist.features.user_list.fakes.FakeNetworkInfo
 import com.potential.kmpuserlist.features.user_list.fakes.FakeUserLocalSource
 import com.potential.kmpuserlist.features.user_list.fakes.FakeUserRemoteSource
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
@@ -68,6 +70,19 @@ class UserRepositoryImplTest {
         val result = repository.syncPendingUsers()
 
         assertEquals<Either<Failure, SyncResult>>(SyncResult(synced = 1, stillPending = 1).right(), result)
+    }
+
+    @Test
+    fun `two syncs at the same time send each row only once`() = runTest {
+        local.insert("Alice", 30)
+        remote.responseTimeMillis = 50
+
+        coroutineScope {
+            launch { repository.syncPendingUsers() }
+            launch { repository.syncPendingUsers() }
+        }
+
+        assertEquals(1, remote.received.size)
     }
 
     @Test
