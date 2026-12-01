@@ -3,7 +3,7 @@ package com.potential.kmpuserlist.features.user_list.domain.usecase
 import com.potential.kmpuserlist.core.error.Failure
 import com.potential.kmpuserlist.core.util.Either
 import com.potential.kmpuserlist.core.util.right
-import com.potential.kmpuserlist.features.user_list.fakes.FakeUserRepository
+import com.potential.kmpuserlist.features.user_list.testdoubles.MockUserRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,14 +11,14 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class AddUserUseCaseTest {
-    private val repository = FakeUserRepository()
+    private val repository = MockUserRepository()
     private val addUser = AddUserUseCase(repository)
 
     private suspend fun assertRejected(name: String, age: Int, message: String) {
         val left = assertIs<Either.Left<*>>(addUser(AddUserParams(name, age)))
         val failure = assertIs<Failure.ValidationFailure>(left.value)
         assertEquals(message, failure.message)
-        assertTrue(repository.added.isEmpty(), "repository must not be called")
+        assertTrue(repository.addCalls.isEmpty(), "repository must not be called")
     }
 
     @Test
@@ -42,7 +42,7 @@ class AddUserUseCaseTest {
         addUser(AddUserParams("Alice", 1))
         addUser(AddUserParams("Alice", 150))
 
-        assertEquals(listOf("Alice" to 1, "Alice" to 150), repository.added)
+        assertEquals(listOf("Alice" to 1, "Alice" to 150), repository.addCalls)
     }
 
     @Test
@@ -50,6 +50,6 @@ class AddUserUseCaseTest {
         val result = addUser(AddUserParams("  Anne-Marie O'Brien  ", 30))
 
         assertEquals<Either<Failure, Unit>>(Unit.right(), result)
-        assertEquals(listOf("Anne-Marie O'Brien" to 30), repository.added)
+        assertEquals(listOf("Anne-Marie O'Brien" to 30), repository.addCalls)
     }
 }

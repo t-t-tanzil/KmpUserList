@@ -1,10 +1,5 @@
-package com.potential.kmpuserlist.core.di
+package com.potential.kmpuserlist.features.user_list.di
 
-import app.cash.sqldelight.db.SqlDriver
-import com.potential.kmpuserlist.core.database.AppDatabase
-import com.potential.kmpuserlist.core.database.DatabaseDriverFactory
-import com.potential.kmpuserlist.core.network.createHttpClient
-import com.potential.kmpuserlist.core.network.platformHttpClientEngine
 import com.potential.kmpuserlist.features.user_list.data.repository.UserRepositoryImpl
 import com.potential.kmpuserlist.features.user_list.data.source.KtorUserRemoteSource
 import com.potential.kmpuserlist.features.user_list.data.source.SqlDelightUserLocalSource
@@ -18,31 +13,24 @@ import com.potential.kmpuserlist.features.user_list.domain.usecase.SyncUsersUseC
 import com.potential.kmpuserlist.features.user_list.presentation.UserListViewModel
 import org.koin.dsl.module
 
-/** A mock API. Environment configuration lives here, where the app is wired together. */
-private const val BASE_URL = "https://jsonplaceholder.typicode.com"
-
-val coreModule = module {
-    single { createHttpClient(platformHttpClientEngine()) }
-    single<SqlDriver> { get<DatabaseDriverFactory>().createDriver() }
-    single { AppDatabase(get()) }
-}
-
-val dataModule = module {
+/**
+ * Everything the user list feature builds. The app passes in what depends on the
+ * environment (the server address) and provides the platform parts.
+ *
+ * single = one shared instance; factory = a new one each time it is asked for.
+ */
+fun userListModule(baseUrl: String) = module {
+    // data
     single<UserLocalSource> { SqlDelightUserLocalSource(get()) }
-    single<UserRemoteSource> { KtorUserRemoteSource(get(), BASE_URL) }
+    single<UserRemoteSource> { KtorUserRemoteSource(get(), baseUrl) }
     single<UserRepository> { UserRepositoryImpl(get(), get(), get()) }
-}
 
-val domainModule = module {
+    // domain
     factory { GetUsersUseCase(get()) }
     factory { AddUserUseCase(get()) }
     factory { DeleteUserUseCase(get()) }
     factory { SyncUsersUseCase(get()) }
-}
 
-// single = one shared instance; factory = a new one each time it is asked for.
-val presentationModule = module {
+    // presentation
     factory { UserListViewModel(get(), get(), get(), get(), get()) }
 }
-
-fun sharedModules() = listOf(coreModule, dataModule, domainModule, presentationModule)

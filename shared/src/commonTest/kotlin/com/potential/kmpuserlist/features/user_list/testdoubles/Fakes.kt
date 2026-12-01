@@ -1,36 +1,18 @@
-package com.potential.kmpuserlist.features.user_list.fakes
+package com.potential.kmpuserlist.features.user_list.testdoubles
 
-import com.potential.kmpuserlist.core.database.UserEntry
-import com.potential.kmpuserlist.core.error.Failure
 import com.potential.kmpuserlist.core.network.NetworkInfo
-import com.potential.kmpuserlist.core.util.Either
-import com.potential.kmpuserlist.core.util.right
 import com.potential.kmpuserlist.features.user_list.data.model.UserDto
 import com.potential.kmpuserlist.features.user_list.data.source.UserLocalSource
 import com.potential.kmpuserlist.features.user_list.data.source.UserRemoteSource
-import com.potential.kmpuserlist.features.user_list.domain.entity.SyncResult
-import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
-import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
+import com.potential.kmpuserlist.features.userlist.data.local.UserEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
-// Hand-written fakes: each is a small, working stand-in. No mocking library needed.
-
-/** Remembers what the use case passed on. */
-class FakeUserRepository : UserRepository {
-    val added = mutableListOf<Pair<String, Int>>()
-
-    override suspend fun addUser(name: String, age: Int): Either<Failure, Unit> {
-        added += name to age
-        return Unit.right()
-    }
-
-    override fun observeUsers(): Flow<List<UserEntity>> = flowOf(emptyList())
-    override suspend fun deleteUser(localId: Long): Either<Failure, Unit> = Unit.right()
-    override suspend fun syncPendingUsers(): Either<Failure, SyncResult> = SyncResult(0, 0).right()
-}
+// Fakes: small working implementations. A test acts on them and then checks the state
+// they end up in. UserLocalSourceContract proves FakeUserLocalSource behaves like the
+// real database.
 
 /** A list instead of a database. */
 class FakeUserLocalSource : UserLocalSource {
@@ -38,7 +20,9 @@ class FakeUserLocalSource : UserLocalSource {
     val rows: List<UserEntry> get() = table.value
     private var lastId = 0L
 
-    override fun observeAll(): Flow<List<UserEntry>> = table
+    // Newest first, like the real query.
+    override fun observeAll(): Flow<List<UserEntry>> =
+        table.map { rows -> rows.sortedByDescending { it.localId } }
 
     override fun selectPending(): List<UserEntry> = rows.filter { !it.isSynced }
 
@@ -79,7 +63,16 @@ class FakeUserRemoteSource : UserRemoteSource {
     }
 }
 
-class FakeNetworkInfo(var online: Boolean = true) : NetworkInfo {
-    override fun isConnected(): Boolean = online
-    override fun observe(): Flow<Boolean> = flowOf(online)
+/** Set [online] to simulate losing or getting back the connection. */
+class FakeNetworkInfo(online: Boolean = true) : NetworkInfo {
+    private val state = MutableStateFlow(online)
+
+    var online: Boolean
+        get() = state.value
+        set(value) {
+            state.value = value
+        }
+
+    override fun isConnected(): Boolean = state.value
+    override fun observe(): Flow<Boolean> = state
 }

@@ -2,9 +2,9 @@ package com.potential.kmpuserlist.desktop
 
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import com.potential.kmpuserlist.core.di.desktopPlatformModule
-import com.potential.kmpuserlist.core.di.sharedModules
-import com.potential.kmpuserlist.core.worker.SyncScheduler
+import com.potential.kmpuserlist.di.desktopPlatformModule
+import com.potential.kmpuserlist.di.sharedModules
+import com.potential.kmpuserlist.features.user_list.sync.SyncScheduler
 import org.koin.core.context.GlobalContext.get
 import org.koin.core.context.startKoin
 

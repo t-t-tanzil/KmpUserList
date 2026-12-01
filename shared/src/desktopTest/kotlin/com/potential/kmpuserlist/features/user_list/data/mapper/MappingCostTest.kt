@@ -1,6 +1,6 @@
 package com.potential.kmpuserlist.features.user_list.data.mapper
 
-import com.potential.kmpuserlist.core.database.UserEntry
+import com.potential.kmpuserlist.features.userlist.data.local.UserEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.DurationUnit

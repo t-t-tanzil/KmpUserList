@@ -4,10 +4,12 @@ import com.potential.kmpuserlist.core.error.Failure
 import com.potential.kmpuserlist.core.util.Either
 import com.potential.kmpuserlist.core.util.right
 import com.potential.kmpuserlist.features.user_list.domain.entity.SyncResult
-import com.potential.kmpuserlist.features.user_list.fakes.FakeNetworkInfo
-import com.potential.kmpuserlist.features.user_list.fakes.FakeUserLocalSource
-import com.potential.kmpuserlist.features.user_list.fakes.FakeUserRemoteSource
+import com.potential.kmpuserlist.features.user_list.testdoubles.FakeNetworkInfo
+import com.potential.kmpuserlist.features.user_list.testdoubles.FakeUserLocalSource
+import com.potential.kmpuserlist.features.user_list.testdoubles.FakeUserRemoteSource
+import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
@@ -83,6 +85,16 @@ class UserRepositoryImplTest {
         }
 
         assertEquals(1, remote.received.size)
+    }
+
+    @Test
+    fun `users come out as domain entities, not database rows`() = runTest {
+        repository.addUser("Alice", 30)
+
+        assertEquals(
+            listOf(UserEntity(localId = 1, remoteId = 101, name = "Alice", age = 30, isSynced = true)),
+            repository.observeUsers().first()
+        )
     }
 
     @Test

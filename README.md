@@ -19,7 +19,7 @@ the iOS connectivity and background-sync actuals are stubbed and there is no iOS
 | **Networking** | Ktor Client |
 | **Background Sync** | WorkManager (Android), coroutine loop (desktop) |
 | **Connectivity** | A shared `NetworkInfo` interface, one implementation per platform |
-| **Tests** | `kotlin.test` + `kotlinx-coroutines-test`, hand-written fakes |
+| **Tests** | `kotlin.test` + `kotlinx-coroutines-test`, hand-written fakes and mocks, Ktor `MockEngine`, in-memory SQLite |
 | **Error Handling** | A small `Either<Failure, T>` type (dartz-style) |
 
 ---
@@ -57,16 +57,22 @@ User taps "Add" → dialog parses input → ViewModel
 ```
 shared/src/
 ├── commonMain/kotlin/com/potential/kmpuserlist/
+│   ├── di/                  the composition root: wires core and features together
 │   ├── features/user_list/
 │   │   ├── domain/          entity/, repository/ (interface), usecase/   ← no outward dependencies
 │   │   ├── data/            model/, mapper/, source/ (interfaces + implementations), repository/
-│   │   └── presentation/    UserListViewModel, UserListState
-│   └── core/                di/, error/, util/, usecase/, network/, database/, worker/, platform/
-├── commonTest/              use case and repository tests, with fakes
-├── desktopTest/             mapping cost measurement
-├── androidMain/             connectivity, database driver, WorkManager, OkHttp engine
-├── desktopMain/             connectivity, database driver, sync loop, CIO engine
-└── iosMain/                 database driver, Darwin engine; connectivity and sync stubbed
+│   │   ├── presentation/    UserListViewModel, UserListState
+│   │   ├── sync/            SyncScheduler (interface) + PeriodicSyncScheduler
+│   │   └── di/              userListModule
+│   └── core/                error/, util/, usecase/, network/, database/, platform/, di/
+│                            (knows no feature; features depend on core, never the reverse)
+├── commonMain/sqldelight/   features/user_list/data/local/User.sq
+├── commonTest/              use case, repository, view model, scheduler and data source tests
+├── desktopTest/             SQLDelight queries on in-memory SQLite, app wiring, mapping cost
+├── androidUnitTest/         what the background worker tells WorkManager
+├── androidMain/             connectivity, database driver, WorkManager worker, OkHttp engine
+├── desktopMain/             connectivity, database driver, CIO engine
+└── iosMain/                 database driver, Darwin engine; connectivity stubbed
 
 androidApp/                  Jetpack Compose UI + androidx ViewModel wrapper
 desktopApp/                  Compose Multiplatform UI
@@ -97,7 +103,7 @@ Studio creates `local.properties` for you; otherwise set `ANDROID_HOME`.
 ```
 
 > The project uses `jsonplaceholder.typicode.com` as a mock API. The base URL is set in
-> `core/di/AppModule.kt`.
+> `di/SharedModules.kt`.
 
 ## ✅ Run the tests
 
@@ -106,7 +112,18 @@ Studio creates `local.properties` for you; otherwise set `ANDROID_HOME`.
 ```
 
 No emulator needed. Each test name is printed. `--rerun` makes Gradle run them again even if
-nothing changed.
+nothing changed. `./gradlew :shared:testDebugUnitTest` runs the shared tests on the Android
+side, plus the worker test.
+
+| Test double | What it is | Used for |
+|---|---|---|
+| **Fakes** (`testdoubles/Fakes.kt`) | Small working implementations: a list instead of a database, a server that can be told to fail | Repository tests: act, then check the state |
+| **Mocks** (`testdoubles/Mocks.kt`) | Scripted answers, every call recorded | Use case, view model and scheduler tests: check which calls were made |
+| **Contract** (`UserLocalSourceContract`) | One set of tests run against the fake and the real SQLDelight source | Proves the fake behaves like the database |
+| **Ktor `MockEngine`** | The real HTTP client with a scripted server | Checks the request sent and that 4xx/5xx replies throw |
+
+The mocks are hand-written: mocking libraries such as MockK run only on the JVM, and these
+tests run on every target.
 
 To measure what mapping between layers costs on your machine:
 
@@ -128,8 +145,8 @@ To measure what mapping between layers costs on your machine:
 ## 📌 iOS
 
 `iosX64`, `iosArm64` and `iosSimulatorArm64` are declared. The database driver and HTTP engine
-are real; `IosNetworkInfo` (always "online") and `SyncScheduler` (does nothing) are stubs, and
-there is no iOS app or iOS dependency-injection setup yet.
+are real; `IosNetworkInfo` (always "online") is a stub, there is no background sync, and there
+is no iOS app or iOS dependency-injection setup yet.
 
 ---
 
@@ -149,8 +166,7 @@ there is no iOS app or iOS dependency-injection setup yet.
 - [x] Either-based error handling
 - [x] Material 3 + light/dark theme
 - [x] Reactive UI via Flow
-- [x] Unit tests (use case, repository)
-- [ ] ViewModel tests
+- [x] Unit tests (use case, repository, view model, sync scheduler, data sources, worker)
 - [ ] Pull-to-refresh
 - [ ] Edit user functionality
 - [ ] iOS app target (shared module is ready; actuals are stubbed)

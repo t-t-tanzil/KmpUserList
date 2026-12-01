@@ -53,6 +53,7 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+            implementation("io.ktor:ktor-client-mock:$ktorVersion")
         }
         androidMain.dependencies {
             implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
@@ -91,7 +92,7 @@ android {
 sqldelight {
     databases {
         create("AppDatabase") {
-            packageName.set("com.potential.kmpuserlist.core.database")
+            packageName.set("com.potential.kmpuserlist.database")
         }
     }
 }

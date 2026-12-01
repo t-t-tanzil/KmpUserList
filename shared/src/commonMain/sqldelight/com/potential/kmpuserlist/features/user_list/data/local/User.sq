@@ -1,3 +1,7 @@
+-- The table belongs to the user list feature. SQLDelight drops the underscore from the
+-- folder name, so the generated UserEntry and UserQueries are in package
+-- com.potential.kmpuserlist.features.userlist.data.local.
+
 CREATE TABLE UserEntry (
     localId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     remoteId INTEGER,

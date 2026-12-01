@@ -1,9 +1,9 @@
 package com.potential.kmpuserlist.android
 
 import android.app.Application
-import com.potential.kmpuserlist.core.di.androidPlatformModule
-import com.potential.kmpuserlist.core.di.sharedModules
-import com.potential.kmpuserlist.core.worker.SyncScheduler
+import com.potential.kmpuserlist.di.androidPlatformModule
+import com.potential.kmpuserlist.di.sharedModules
+import com.potential.kmpuserlist.features.user_list.sync.SyncScheduler
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger

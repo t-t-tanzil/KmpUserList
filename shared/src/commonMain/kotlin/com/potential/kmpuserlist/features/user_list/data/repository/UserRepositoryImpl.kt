@@ -1,6 +1,6 @@
 package com.potential.kmpuserlist.features.user_list.data.repository
 
-import com.potential.kmpuserlist.core.database.UserEntry
+import com.potential.kmpuserlist.features.userlist.data.local.UserEntry
 import com.potential.kmpuserlist.core.error.Failure
 import com.potential.kmpuserlist.core.network.NetworkInfo
 import com.potential.kmpuserlist.core.util.Either

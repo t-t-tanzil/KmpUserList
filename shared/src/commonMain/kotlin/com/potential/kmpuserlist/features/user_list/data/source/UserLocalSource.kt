@@ -1,6 +1,6 @@
 package com.potential.kmpuserlist.features.user_list.data.source
 
-import com.potential.kmpuserlist.core.database.UserEntry
+import com.potential.kmpuserlist.features.userlist.data.local.UserEntry
 import kotlinx.coroutines.flow.Flow
 
 /**

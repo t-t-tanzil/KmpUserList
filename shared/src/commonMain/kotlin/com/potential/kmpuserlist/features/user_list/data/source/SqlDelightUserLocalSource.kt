@@ -2,13 +2,13 @@ package com.potential.kmpuserlist.features.user_list.data.source
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
-import com.potential.kmpuserlist.core.database.AppDatabase
-import com.potential.kmpuserlist.core.database.UserEntry
+import com.potential.kmpuserlist.features.userlist.data.local.UserEntry
+import com.potential.kmpuserlist.features.userlist.data.local.UserQueries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 
-class SqlDelightUserLocalSource(database: AppDatabase) : UserLocalSource {
-    private val queries = database.userQueries
+/** Gets only this feature's queries (generated from data/local/User.sq), not the whole database. */
+class SqlDelightUserLocalSource(private val queries: UserQueries) : UserLocalSource {
 
     // Emits again after every write. The query runs off the main thread.
     override fun observeAll(): Flow<List<UserEntry>> =
