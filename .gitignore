@@ -1,7 +1,12 @@
-# Project exclude paths
-/.gradle/
-/androidApp/build/
-/desktopApp/build/
-/shared/build/
-/shared/build/classes/kotlin/desktop/main/
-/shared/build/classes/kotlin/iosSimulatorArm64/main/klib/
+# Build output and caches
+build/
+.gradle/
+.kotlin/
+
+# IDE and OS files
+.idea/
+*.iml
+.DS_Store
+
+# Machine-specific: holds your Android SDK path
+local.properties
