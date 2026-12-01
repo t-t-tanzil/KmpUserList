@@ -1,9 +1,11 @@
 package com.potential.kmpuserlist.core.network
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -28,5 +30,7 @@ class DesktopNetworkInfo : NetworkInfo {
             emit(isConnected())
             delay(3_000)
         }
-    }.distinctUntilChanged()
+    }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO) // the socket connect blocks; keep it off the UI thread
 }

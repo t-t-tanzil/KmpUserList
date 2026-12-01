@@ -13,10 +13,14 @@ import com.potential.kmpuserlist.features.user_list.data.source.UserRemoteSource
 import com.potential.kmpuserlist.features.user_list.domain.entity.SyncResult
 import com.potential.kmpuserlist.features.user_list.domain.entity.UserEntity
 import com.potential.kmpuserlist.features.user_list.domain.repository.UserRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -27,7 +31,10 @@ import kotlin.coroutines.cancellation.CancellationException
 class UserRepositoryImpl(
     private val local: UserLocalSource,
     private val remote: UserRemoteSource,
-    private val networkInfo: NetworkInfo
+    private val networkInfo: NetworkInfo,
+    // Database calls and the connectivity check block their thread, and callers are on
+    // the main thread, so every suspend function here switches away first.
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : UserRepository {
 
     // One sender at a time. The reconnect sync, the background worker and an add can
@@ -38,8 +45,8 @@ class UserRepositoryImpl(
     override fun observeUsers(): Flow<List<UserEntity>> =
         local.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun addUser(name: String, age: Int): Either<Failure, Unit> {
-        return try {
+    override suspend fun addUser(name: String, age: Int): Either<Failure, Unit> = withContext(dispatcher) {
+        try {
             val localId = local.insert(name, age)
             if (networkInfo.isConnected()) {
                 sendLock.withLock {
@@ -56,8 +63,9 @@ class UserRepositoryImpl(
         }
     }
 
-    override suspend fun deleteUser(localId: Long): Either<Failure, Unit> {
-        return try {
+    // Local only. Deleting on the server too would need to remember deletions made offline.
+    override suspend fun deleteUser(localId: Long): Either<Failure, Unit> = withContext(dispatcher) {
+        try {
             local.delete(localId)
             Unit.right()
         } catch (e: Exception) {
@@ -66,8 +74,8 @@ class UserRepositoryImpl(
         }
     }
 
-    override suspend fun syncPendingUsers(): Either<Failure, SyncResult> {
-        return try {
+    override suspend fun syncPendingUsers(): Either<Failure, SyncResult> = withContext(dispatcher) {
+        try {
             sendLock.withLock {
                 val pending = local.selectPending()
                 val synced = if (networkInfo.isConnected()) {
