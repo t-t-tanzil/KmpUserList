@@ -7,11 +7,13 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.InternalSerializationApi
 
 class KtorUserRemoteSource(
     private val client: HttpClient,
     private val baseUrl: String
 ) : UserRemoteSource {
+    @OptIn(InternalSerializationApi::class)
     override suspend fun createUser(dto: UserDto): UserDto =
         client.post("$baseUrl/users") {
             contentType(ContentType.Application.Json)

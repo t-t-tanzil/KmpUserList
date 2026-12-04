@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.InternalSerializationApi
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -92,6 +93,7 @@ class UserRepositoryImpl(
     }
 
     /** Returns false if the row could not be sent. It then stays pending. */
+    @OptIn(InternalSerializationApi::class)
     private suspend fun trySend(row: UserEntry): Boolean {
         return try {
             val created = remote.createUser(UserDto(name = row.name, age = row.age.toInt()))
